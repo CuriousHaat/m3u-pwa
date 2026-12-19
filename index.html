@@ -8,15 +8,20 @@
 <meta name="apple-mobile-web-app-title" content="M3U Importer">
 <title>M3U Multi-Importer</title>
 <style>
-  :root { --bg: #0f1423; --card: rgba(255,255,255,0.06); --accent: #00d4ff; --pink: #ff2a85; --text: #f0f4f8; --muted: #8b9bb4; }
+  :root { --bg: #0f1423; --card: rgba(255,255,255,0.06); --accent: #00d4ff; --pink: #ff2a85; --sp: #1db954; --yt: #ff0033; --text: #f0f4f8; --muted: #8b9bb4; }
   * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; }
   body { margin: 0; padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom); background: var(--bg); color: var(--text); min-height: 100vh; }
-  .header { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; }
+  .header { display: flex; justify-content: space-between; align-items: center; padding: 14px 0 10px; }
   h1 { font-size: 18px; margin: 0; letter-spacing: 0.5px; }
   select, input, textarea { width: 100%; padding: 12px; margin: 6px 0; border-radius: 12px; border: 1px solid rgba(255,255,255,0.12); background: var(--card); color: var(--text); font-size: 15px; }
   select { width: auto; padding: 6px 10px; }
+  .tabs { display: flex; gap: 6px; margin: 8px 0 12px; }
+  .tab { flex: 1; padding: 10px 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); background: var(--card); color: var(--muted); font-weight: 700; font-size: 13px; cursor: pointer; }
+  .tab.active[data-p="qobuz"] { background: rgba(0,212,255,0.18); border-color: var(--accent); color: var(--accent); }
+  .tab.active[data-p="spotify"] { background: rgba(29,185,84,0.18); border-color: var(--sp); color: var(--sp); }
+  .tab.active[data-p="ytmusic"] { background: rgba(255,0,51,0.18); border-color: var(--yt); color: #ff4d6d; }
   .row { display: flex; gap: 10px; margin-top: 10px; }
-  button { flex: 1; padding: 13px; border: none; border-radius: 12px; font-weight: 700; font-size: 14px; color: #fff; cursor: pointer; }
+  button.action { flex: 1; padding: 13px; border: none; border-radius: 12px; font-weight: 700; font-size: 14px; color: #fff; cursor: pointer; }
   .btn-ai { background: var(--pink); }
   .btn-go { background: var(--accent); color: #0b1020; }
   .btn-sec { background: rgba(255,255,255,0.12); }
@@ -26,6 +31,7 @@
   .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); padding: 20px; align-items: center; justify-content: center; }
   .modal.open { display: flex; }
   .modal-card { width: 100%; max-width: 420px; background: #161d31; border-radius: 18px; padding: 18px; border: 1px solid rgba(255,255,255,0.1); }
+  .hidden { display: none; }
 </style>
 </head>
 <body>
@@ -40,124 +46,289 @@
     </select>
   </div>
 
-  <input id="token" type="password" placeholder="Qobuz Auth Token" oninput="saveCfg()">
-  <input id="appId" type="text" placeholder="App ID" value="798273057" oninput="saveCfg()">
-  <input id="proxy" type="text" placeholder="CORS Proxy (optionnel)" oninput="saveCfg()">
-  <input id="plName" type="text" placeholder="Nom de la playlist" oninput="saveCfg()">
+  <div class="tabs">
+    <button class="tab active" data-p="qobuz" onclick="setPlatform('qobuz')">Qobuz</button>
+    <button class="tab" data-p="spotify" onclick="setPlatform('spotify')">Spotify</button>
+    <button class="tab" data-p="ytmusic" onclick="setPlatform('ytmusic')">YouTube Music</button>
+  </div>
 
-  <div class="toggle">
-    <span id="lblAlbum">Mode Album / Œuvre complète (Qobuz)</span>
+  <div id="cfg-qobuz">
+    <input id="qToken" type="password" oninput="saveCfg()">
+    <input id="qAppId" type="text" value="798273057" oninput="saveCfg()">
+    <input id="qProxy" type="text" oninput="saveCfg()">
+  </div>
+
+  <div id="cfg-spotify" class="hidden">
+    <input id="spToken" type="password" oninput="saveCfg()">
+    <input id="spUser" type="text" oninput="saveCfg()">
+  </div>
+
+  <div id="cfg-ytmusic" class="hidden">
+    <input id="ytToken" type="password" oninput="saveCfg()">
+    <input id="ytProxy" type="text" oninput="saveCfg()">
+  </div>
+
+  <input id="plName" type="text" oninput="saveCfg()">
+
+  <div class="toggle" id="albumWrap">
+    <span id="lblAlbum"></span>
     <input id="albumMode" type="checkbox" onchange="saveCfg()">
   </div>
 
-  <textarea id="trackIds" rows="3" placeholder="IDs pistes Qobuz (séparés par virgule ou saut de ligne)"></textarea>
+  <textarea id="trackIds" rows="3"></textarea>
 
   <div class="row">
-    <button class="btn-ai" onclick="openAI()">✨ AI PROMPT</button>
-    <button class="btn-go" id="btnStart" onclick="startImport()">LANCER L'IMPORTATION</button>
+    <button class="action btn-ai" id="btnAiOpen" onclick="openAI()"></button>
+    <button class="action btn-go" id="btnStart" onclick="startImport()"></button>
   </div>
 
-  <div class="log" id="log">Prêt.</div>
+  <div class="log" id="log"></div>
 
   <div class="modal" id="aiModal">
     <div class="modal-card">
-      <h2 id="aiTitle" style="font-size:16px;margin-top:0;">✨ GÉNÉRATEUR DE PLAYLIST IA</h2>
-      <input id="aiPlName" type="text" placeholder="Titre de la playlist">
-      <textarea id="aiPrompt" rows="4" placeholder="Décrivez la playlist souhaitée..."></textarea>
-      <input id="aiCount" type="number" placeholder="Nombre de pistes (sans limite)" value="50">
+      <h2 id="aiTitle" style="font-size:16px;margin-top:0;"></h2>
+      <input id="aiPlName" type="text">
+      <textarea id="aiPrompt" rows="4"></textarea>
+      <input id="aiCount" type="number" value="50">
       <div class="row">
-        <button class="btn-sec" onclick="closeAI()">Annuler</button>
-        <button class="btn-ai" id="btnGen" onclick="closeAI()">Fermer</button>
+        <button class="action btn-sec" id="btnCancel" onclick="closeAI()"></button>
+        <button class="action btn-ai" id="btnClose" onclick="closeAI()"></button>
       </div>
     </div>
   </div>
 
 <script>
 const I18N = {
-  FR: { album: "Mode Album / Œuvre complète (Qobuz)", start: "LANCER L'IMPORTATION", aiTitle: "✨ GÉNÉRATEUR DE PLAYLIST IA", aiHint: "Décrivez la playlist souhaitée...", noTracks: "Aucune piste trouvée : aucune playlist vide créée.", accepted: "Total pistes acceptées par Qobuz : ", deleted: "Playlist vide supprimée (ID: ", done: "Terminé ! " },
-  EN: { album: "Album / Full Work Mode (Qobuz)", start: "START IMPORT", aiTitle: "✨ AI PLAYLIST GENERATOR", aiHint: "Describe the desired playlist...", noTracks: "No tracks found: no empty playlist created.", accepted: "Total tracks accepted by Qobuz: ", deleted: "Empty playlist deleted (ID: ", done: "Done! " },
-  CA: { album: "Mode Àlbum / Obra completa (Qobuz)", start: "INICIAR LA IMPORTACIÓ", aiTitle: "✨ GENERADOR DE LLISTES IA", aiHint: "Descriu la llista desitjada...", noTracks: "Cap pista trobada: cap llista buida creada.", accepted: "Total pistes acceptades per Qobuz: ", deleted: "Llista buida eliminada (ID: ", done: "Fet! " },
-  ES: { album: "Modo Álbum / Obra completa (Qobuz)", start: "INICIAR IMPORTACIÓN", aiTitle: "✨ GENERADOR DE LISTAS IA", aiHint: "Describe la lista deseada...", noTracks: "No se encontraron pistas: no se creó ninguna lista vacía.", accepted: "Total pistas aceptadas por Qobuz: ", deleted: "Lista vacía eliminada (ID: ", done: "¡Listo! " },
-  DE: { album: "Album- / Gesamtwerk-Modus (Qobuz)", start: "IMPORT STARTEN", aiTitle: "✨ KI-PLAYLIST-GENERATOR", aiHint: "Beschreibe die gewünschte Playlist...", noTracks: "Keine Titel gefunden: keine leere Playlist erstellt.", accepted: "Von Qobuz akzeptierte Titel: ", deleted: "Leere Playlist gelöscht (ID: ", done: "Fertig! " }
+  FR: {
+    qToken: "Qobuz Auth Token", qAppId: "App ID Qobuz", qProxy: "CORS Proxy (optionnel)",
+    spToken: "Spotify OAuth Token (Bearer)", spUser: "ID utilisateur Spotify (optionnel)",
+    ytToken: "YouTube Music OAuth Token / Cookie", ytProxy: "CORS Proxy (optionnel)",
+    plName: "Nom de la playlist", album: "Mode Album / Œuvre complète (Qobuz)",
+    ids_qobuz: "IDs pistes Qobuz (séparés par virgule ou saut de ligne)",
+    ids_spotify: "URIs ou IDs pistes Spotify (séparés par virgule ou saut de ligne)",
+    ids_ytmusic: "IDs vidéos YouTube Music (séparés par virgule ou saut de ligne)",
+    aiBtn: "✨ AI PROMPT", start: "LANCER L'IMPORTATION", ready: "Prêt.",
+    aiTitle: "✨ GÉNÉRATEUR DE PLAYLIST IA", aiPlName: "Titre de la playlist",
+    aiHint: "Décrivez la playlist souhaitée...", aiCount: "Nombre de pistes (sans limite)",
+    cancel: "Annuler", close: "Valider", starting: "Démarrage...",
+    noTracks: "Aucune piste trouvée : aucune playlist vide créée.",
+    accepted: "Total pistes acceptées : ", deleted: "Playlist vide supprimée (ID: ",
+    done: "Terminé ! ", ignored: "Ignoré ID=", plCreated: "Playlist ID: "
+  },
+  EN: {
+    qToken: "Qobuz Auth Token", qAppId: "Qobuz App ID", qProxy: "CORS Proxy (optional)",
+    spToken: "Spotify OAuth Token (Bearer)", spUser: "Spotify User ID (optional)",
+    ytToken: "YouTube Music OAuth Token / Cookie", ytProxy: "CORS Proxy (optional)",
+    plName: "Playlist name", album: "Album / Full Work Mode (Qobuz)",
+    ids_qobuz: "Qobuz track IDs (comma or newline separated)",
+    ids_spotify: "Spotify track IDs or URIs (comma or newline separated)",
+    ids_ytmusic: "YouTube Music video IDs (comma or newline separated)",
+    aiBtn: "✨ AI PROMPT", start: "START IMPORT", ready: "Ready.",
+    aiTitle: "✨ AI PLAYLIST GENERATOR", aiPlName: "Playlist title",
+    aiHint: "Describe the desired playlist...", aiCount: "Track count (unlimited)",
+    cancel: "Cancel", close: "Done", starting: "Starting...",
+    noTracks: "No tracks found: no empty playlist created.",
+    accepted: "Total tracks accepted: ", deleted: "Empty playlist deleted (ID: ",
+    done: "Done! ", ignored: "Skipped ID=", plCreated: "Playlist ID: "
+  },
+  CA: {
+    qToken: "Token d'autenticació Qobuz", qAppId: "App ID Qobuz", qProxy: "Proxy CORS (opcional)",
+    spToken: "Token OAuth Spotify (Bearer)", spUser: "ID d'usuari Spotify (opcional)",
+    ytToken: "Token OAuth / Cookie YouTube Music", ytProxy: "Proxy CORS (opcional)",
+    plName: "Nom de la llista", album: "Mode Àlbum / Obra completa (Qobuz)",
+    ids_qobuz: "IDs de pistes Qobuz (separats per coma o salt de línia)",
+    ids_spotify: "IDs o URIs Spotify (separats per coma o salt de línia)",
+    ids_ytmusic: "IDs de vídeos YouTube Music (separats per coma o salt de línia)",
+    aiBtn: "✨ AI PROMPT", start: "INICIAR LA IMPORTACIÓ", ready: "Llest.",
+    aiTitle: "✨ GENERADOR DE LLISTES IA", aiPlName: "Títol de la llista",
+    aiHint: "Descriu la llista desitjada...", aiCount: "Nombre de pistes (sense límit)",
+    cancel: "Cancel·lar", close: "D'acord", starting: "Iniciant...",
+    noTracks: "Cap pista trobada: cap llista buida creada.",
+    accepted: "Total pistes acceptades: ", deleted: "Llista buida eliminada (ID: ",
+    done: "Fet! ", ignored: "Omès ID=", plCreated: "ID de la llista: "
+  },
+  ES: {
+    qToken: "Token de autenticación Qobuz", qAppId: "App ID Qobuz", qProxy: "Proxy CORS (opcional)",
+    spToken: "Token OAuth Spotify (Bearer)", spUser: "ID de usuario Spotify (opcional)",
+    ytToken: "Token OAuth / Cookie YouTube Music", ytProxy: "Proxy CORS (opcional)",
+    plName: "Nombre de la lista", album: "Modo Álbum / Obra completa (Qobuz)",
+    ids_qobuz: "IDs de pistas Qobuz (separados por coma o salto de línea)",
+    ids_spotify: "IDs o URIs Spotify (separados por coma o salto de línea)",
+    ids_ytmusic: "IDs de videos YouTube Music (separados por coma o salto de línea)",
+    aiBtn: "✨ AI PROMPT", start: "INICIAR IMPORTACIÓN", ready: "Listo.",
+    aiTitle: "✨ GENERADOR DE LISTAS IA", aiPlName: "Título de la lista",
+    aiHint: "Describe la lista deseada...", aiCount: "Número de pistas (sin límite)",
+    cancel: "Cancelar", close: "Listo", starting: "Iniciando...",
+    noTracks: "No se encontraron pistas: no se creó ninguna lista vacía.",
+    accepted: "Total pistas aceptadas: ", deleted: "Lista vacía eliminada (ID: ",
+    done: "¡Listo! ", ignored: "Omitido ID=", plCreated: "ID de la lista: "
+  },
+  DE: {
+    qToken: "Qobuz Auth Token", qAppId: "Qobuz App ID", qProxy: "CORS-Proxy (optional)",
+    spToken: "Spotify OAuth Token (Bearer)", spUser: "Spotify Benutzer-ID (optional)",
+    ytToken: "YouTube Music OAuth Token / Cookie", ytProxy: "CORS-Proxy (optional)",
+    plName: "Playlist-Name", album: "Album- / Gesamtwerk-Modus (Qobuz)",
+    ids_qobuz: "Qobuz Track-IDs (durch Komma oder Zeilenumbruch getrennt)",
+    ids_spotify: "Spotify Track-IDs oder URIs (durch Komma oder Zeilenumbruch getrennt)",
+    ids_ytmusic: "YouTube Music Video-IDs (durch Komma oder Zeilenumbruch getrennt)",
+    aiBtn: "✨ KI-PROMPT", start: "IMPORT STARTEN", ready: "Bereit.",
+    aiTitle: "✨ KI-PLAYLIST-GENERATOR", aiPlName: "Playlist-Titel",
+    aiHint: "Beschreibe die gewünschte Playlist...", aiCount: "Titelanzahl (unbegrenzt)",
+    cancel: "Abbrechen", close: "Fertig", starting: "Startet...",
+    noTracks: "Keine Titel gefunden: keine leere Playlist erstellt.",
+    accepted: "Akzeptierte Titel gesamt: ", deleted: "Leere Playlist gelöscht (ID: ",
+    done: "Fertig! ", ignored: "Übersprungen ID=", plCreated: "Playlist-ID: "
+  }
 };
 
 const $ = id => document.getElementById(id);
 const log = m => { const el = $("log"); el.textContent += "\n" + m; el.scrollTop = el.scrollHeight; };
+let platform = "qobuz";
 
-function setLang(l) {
-  const t = I18N[l] || I18N.FR;
+function applyTexts() {
+  const t = I18N[$("lang").value] || I18N.FR;
+  $("qToken").placeholder = t.qToken;
+  $("qAppId").placeholder = t.qAppId;
+  $("qProxy").placeholder = t.qProxy;
+  $("spToken").placeholder = t.spToken;
+  $("spUser").placeholder = t.spUser;
+  $("ytToken").placeholder = t.ytToken;
+  $("ytProxy").placeholder = t.ytProxy;
+  $("plName").placeholder = t.plName;
   $("lblAlbum").textContent = t.album;
+  $("trackIds").placeholder = t["ids_" + platform];
+  $("btnAiOpen").textContent = t.aiBtn;
   $("btnStart").textContent = t.start;
   $("aiTitle").textContent = t.aiTitle;
+  $("aiPlName").placeholder = t.aiPlName;
   $("aiPrompt").placeholder = t.aiHint;
+  $("aiCount").placeholder = t.aiCount;
+  $("btnCancel").textContent = t.cancel;
+  $("btnClose").textContent = t.close;
+  if (!$("log").dataset.dirty) $("log").textContent = t.ready;
+}
+
+function setLang(l) {
   localStorage.setItem("m3u_lang", l);
+  applyTexts();
+}
+
+function setPlatform(p) {
+  platform = p;
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.p === p));
+  ["qobuz", "spotify", "ytmusic"].forEach(k => $("cfg-" + k).classList.toggle("hidden", k !== p));
+  $("albumWrap").classList.toggle("hidden", p !== "qobuz");
+  localStorage.setItem("m3u_platform", p);
+  applyTexts();
 }
 
 function saveCfg() {
   localStorage.setItem("m3u_cfg", JSON.stringify({
-    token: $("token").value, appId: $("appId").value,
-    proxy: $("proxy").value, plName: $("plName").value,
-    albumMode: $("albumMode").checked
+    qToken: $("qToken").value, qAppId: $("qAppId").value, qProxy: $("qProxy").value,
+    spToken: $("spToken").value, spUser: $("spUser").value,
+    ytToken: $("ytToken").value, ytProxy: $("ytProxy").value,
+    plName: $("plName").value, albumMode: $("albumMode").checked
   }));
 }
 
 function loadCfg() {
   const l = localStorage.getItem("m3u_lang") || "FR";
-  $("lang").value = l; setLang(l);
+  $("lang").value = l;
   const c = JSON.parse(localStorage.getItem("m3u_cfg") || "{}");
-  if (c.token) $("token").value = c.token;
-  if (c.appId) $("appId").value = c.appId;
-  if (c.proxy) $("proxy").value = c.proxy;
-  if (c.plName) $("plName").value = c.plName;
+  ["qToken","qAppId","qProxy","spToken","spUser","ytToken","ytProxy","plName"].forEach(k => { if (c[k]) $(k).value = c[k]; });
   if (c.albumMode) $("albumMode").checked = true;
+  setPlatform(localStorage.getItem("m3u_platform") || "qobuz");
 }
 
 function openAI() { $("aiPlName").value = $("plName").value; $("aiModal").classList.add("open"); }
 function closeAI() { if ($("aiPlName").value) { $("plName").value = $("aiPlName").value; saveCfg(); } $("aiModal").classList.remove("open"); }
 
 async function qReq(endpoint, body) {
-  const proxy = $("proxy").value.trim();
-  const url = (proxy ? proxy : "") + "https://www.qobuz.com/api.json/0.2" + endpoint;
-  const res = await fetch(url, {
+  const proxy = $("qProxy").value.trim();
+  const res = await fetch(proxy + "https://www.qobuz.com/api.json/0.2" + endpoint, {
     method: "POST",
-    headers: { "X-App-Id": $("appId").value.trim(), "X-User-Auth-Token": $("token").value.trim(), "Content-Type": "application/x-www-form-urlencoded" },
+    headers: { "X-App-Id": $("qAppId").value.trim(), "X-User-Auth-Token": $("qToken").value.trim(), "Content-Type": "application/x-www-form-urlencoded" },
     body
   });
   if (!res.ok) throw new Error("HTTP " + res.status);
   return res.json();
 }
 
-async function startImport() {
-  const t = I18N[$("lang").value] || I18N.FR;
-  const raw = $("trackIds").value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean);
-  const unique = [...new Set(raw)];
-  $("log").textContent = "Démarrage...";
-  if (!unique.length) { log("⚠ " + t.noTracks); return; }
-  try {
-    const name = encodeURIComponent($("plName").value.trim() || "M3U Playlist");
-    const pl = await qReq("/playlist/create", `name=${name}&description=PWA&is_public=false&is_collaborative=false`);
-    const pid = pl.id;
-    log("✔ Playlist ID: " + pid);
-    let added = 0;
-    for (let i = 0; i < unique.length; i += 10) {
-      const chunk = unique.slice(i, i + 10);
-      try {
-        await qReq("/playlist/addTracks", `playlist_id=${pid}&track_ids=${chunk.join(",")}&no_duplicate=true`);
-        added += chunk.length;
-      } catch {
-        for (const tid of chunk) {
-          try { await qReq("/playlist/addTracks", `playlist_id=${pid}&track_ids=${tid}&no_duplicate=true`); added++; }
-          catch { log("⚠ Ignoré ID=" + tid); }
-        }
+async function importQobuz(unique, t) {
+  const name = encodeURIComponent($("plName").value.trim() || "M3U Playlist");
+  const pl = await qReq("/playlist/create", `name=${name}&description=PWA&is_public=false&is_collaborative=false`);
+  const pid = pl.id;
+  log("✔ " + t.plCreated + pid);
+  let added = 0;
+  for (let i = 0; i < unique.length; i += 10) {
+    const chunk = unique.slice(i, i + 10);
+    try {
+      await qReq("/playlist/addTracks", `playlist_id=${pid}&track_ids=${chunk.join(",")}&no_duplicate=true`);
+      added += chunk.length;
+    } catch {
+      for (const tid of chunk) {
+        try { await qReq("/playlist/addTracks", `playlist_id=${pid}&track_ids=${tid}&no_duplicate=true`); added++; }
+        catch { log("⚠ " + t.ignored + tid); }
       }
     }
-    log("ℹ " + t.accepted + added + "/" + unique.length);
-    if (added === 0) {
-      await qReq("/playlist/delete", `playlist_id=${pid}`);
-      log("🗑 " + t.deleted + pid + ")");
-    } else {
-      log("🎉 " + t.done + added + "/" + unique.length);
-    }
+  }
+  log("ℹ " + t.accepted + added + "/" + unique.length);
+  if (added === 0) {
+    await qReq("/playlist/delete", `playlist_id=${pid}`);
+    log("🗑 " + t.deleted + pid + ")");
+  } else log("🎉 " + t.done + added + "/" + unique.length);
+}
+
+async function importSpotify(unique, t) {
+  const h = { Authorization: "Bearer " + $("spToken").value.trim(), "Content-Type": "application/json" };
+  let uid = $("spUser").value.trim();
+  if (!uid) {
+    const me = await fetch("https://api.spotify.com/v1/me", { headers: h }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+    uid = me.id;
+  }
+  const pl = await fetch(`https://api.spotify.com/v1/users/${encodeURIComponent(uid)}/playlists`, {
+    method: "POST", headers: h, body: JSON.stringify({ name: $("plName").value.trim() || "M3U Playlist", public: false })
+  }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+  log("✔ " + t.plCreated + pl.id);
+  const uris = unique.map(x => x.startsWith("spotify:track:") ? x : "spotify:track:" + x);
+  let added = 0;
+  for (let i = 0; i < uris.length; i += 50) {
+    const chunk = uris.slice(i, i + 50);
+    const r = await fetch(`https://api.spotify.com/v1/playlists/${pl.id}/tracks`, { method: "POST", headers: h, body: JSON.stringify({ uris: chunk }) });
+    if (r.ok) added += chunk.length; else log("⚠ HTTP " + r.status);
+  }
+  log("🎉 " + t.done + added + "/" + uris.length);
+}
+
+async function importYTMusic(unique, t) {
+  const proxy = $("ytProxy").value.trim();
+  const h = { Authorization: "Bearer " + $("ytToken").value.trim(), "Content-Type": "application/json" };
+  const pl = await fetch(proxy + "https://www.googleapis.com/youtube/v3/playlists?part=snippet,status", {
+    method: "POST", headers: h,
+    body: JSON.stringify({ snippet: { title: $("plName").value.trim() || "M3U Playlist" }, status: { privacyStatus: "private" } })
+  }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+  log("✔ " + t.plCreated + pl.id);
+  let added = 0;
+  for (const vid of unique) {
+    const r = await fetch(proxy + "https://www.googleapis.com/youtube/v3/playlistItems?part=snippet", {
+      method: "POST", headers: h,
+      body: JSON.stringify({ snippet: { playlistId: pl.id, resourceId: { kind: "youtube#video", videoId: vid } } })
+    });
+    if (r.ok) added++; else log("⚠ " + t.ignored + vid);
+  }
+  log("🎉 " + t.done + added + "/" + unique.length);
+}
+
+async function startImport() {
+  const t = I18N[$("lang").value] || I18N.FR;
+  const unique = [...new Set($("trackIds").value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean))];
+  $("log").dataset.dirty = "1";
+  $("log").textContent = t.starting;
+  if (!unique.length) { log("⚠ " + t.noTracks); return; }
+  try {
+    if (platform === "qobuz") await importQobuz(unique, t);
+    else if (platform === "spotify") await importSpotify(unique, t);
+    else await importYTMusic(unique, t);
   } catch (e) { log("✘ " + e.message); }
 }
 
