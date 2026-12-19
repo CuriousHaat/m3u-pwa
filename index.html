@@ -103,7 +103,7 @@
       <input id="aiCount" type="number" value="50">
       <div class="row">
         <button class="action btn-sec" id="btnCancel" onclick="closeAI()"></button>
-        <button class="action btn-ai" id="btnClose" onclick="closeAI()"></button>
+        <button class="action btn-ai" id="btnClose" onclick="runAI()"></button>
       </div>
     </div>
   </div>
@@ -277,6 +277,46 @@ function loadCfg() {
 
 function openAI() { $("aiPlName").value = $("plName").value; $("aiModal").classList.add("open"); }
 function closeAI() { if ($("aiPlName").value) { $("plName").value = $("aiPlName").value; saveCfg(); } $("aiModal").classList.remove("open"); }
+
+async function runAI() {
+  const promptText = $("aiPrompt").value.trim();
+  const count = $("aiCount").value || 50;
+  if (!promptText) { closeAI(); return; }
+  const btn = $("btnClose");
+  const prev = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "⏳...";
+  try {
+    const res = await fetch("https://multim3uimporter.ce-b57.workers.dev", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "openai/gpt-oss-120b",
+        messages: [
+          {
+            role: "system",
+            content: "Réponds uniquement par une liste de " + count + " morceaux correspondant à la demande (format Artiste - Titre, un par ligne), sans introduction ni commentaire."
+          },
+          { role: "user", content: promptText }
+        ]
+      })
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    const out = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "";
+    $("trackIds").value = out.trim();
+    if ($("aiPlName").value) { $("plName").value = $("aiPlName").value; saveCfg(); }
+    $("log").dataset.dirty = "1";
+    $("log").textContent = "✅ Playlist générée par Groq (" + count + " demandées).";
+    $("aiModal").classList.remove("open");
+  } catch (e) {
+    $("log").dataset.dirty = "1";
+    $("log").textContent = "❌ Erreur IA : " + e.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = prev;
+  }
+}
 
 function apiUrl(base) {
   const w = ($("workerUrl").value.trim() || DEFAULT_WORKER).replace(/\/+$/, "");
