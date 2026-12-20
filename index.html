@@ -275,6 +275,35 @@ function loadCfg() {
   setPlatform(sessionStorage.getItem("m3u_platform") || "qobuz");
 }
 
+// Persistance locale (localStorage) de la clé Qobuz, du nom de playlist et du dernier prompt IA
+const PERSIST_IDS = ["qToken", "qAppId", "plName", "aiPrompt", "aiPlName", "aiCount", "workerUrl"];
+
+function saveUserData() {
+  PERSIST_IDS.forEach(id => {
+    const el = $(id);
+    if (el) localStorage.setItem("m3u_" + id, el.value);
+  });
+}
+
+function loadUserData() {
+  PERSIST_IDS.forEach(id => {
+    const el = $(id);
+    const val = localStorage.getItem("m3u_" + id);
+    if (el && val !== null) el.value = val;
+  });
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  loadUserData();
+  PERSIST_IDS.forEach(id => {
+    const el = $(id);
+    if (el) {
+      el.addEventListener("input", saveUserData);
+      el.addEventListener("change", saveUserData);
+    }
+  });
+});
+
 function openAI() { $("aiPlName").value = $("plName").value; $("aiModal").classList.add("open"); }
 function closeAI() { if ($("aiPlName").value) { $("plName").value = $("aiPlName").value; saveCfg(); } $("aiModal").classList.remove("open"); }
 
@@ -311,6 +340,7 @@ async function runAI() {
     }
     $("trackIds").value = out;
     if ($("aiPlName").value) { $("plName").value = $("aiPlName").value; saveCfg(); }
+    saveUserData();
     $("log").dataset.dirty = "1";
     const n = out.split(/\r?\n/).filter(Boolean).length;
     $("log").textContent = "✅ Playlist générée par Groq (" + n + " / " + count + " pistes).";
