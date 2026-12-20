@@ -11,7 +11,7 @@ const I18N = {
     ids_qobuz: "Colle ici tes IDs de pistes Qobuz (séparés par virgule ou retour à la ligne)",
     ids_spotify: "Colle ici tes IDs ou liens Spotify (séparés par virgule ou retour à la ligne)",
     ids_ytmusic: "Colle ici tes IDs de vidéos YouTube Music (séparés par virgule ou retour à la ligne)",
-    aiBtn: "✨ AI PROMPT", start: "LANCER L'IMPORTATION", ready: "Prêt.",
+    aiBtn: "✨ AI PROMPT", start: "LANCER L'IMPORTATION", exportBtn: "💾 EXPORTER .M3U", exportEmpty: "⚠ Aucune piste à exporter.", ready: "Prêt.",
     wipe: "EFFACER", wiped: "🧹 Données de session effacées.",
     aiTitle: "✨ GÉNÉRATEUR DE PLAYLIST IA", aiPlName: "Titre de la playlist",
     aiHint: "Décrivez la playlist souhaitée...", aiCount: "Nombre de pistes",
@@ -30,7 +30,7 @@ const I18N = {
     ids_qobuz: "Paste Qobuz track IDs here (comma or newline separated)",
     ids_spotify: "Paste Spotify track IDs or URIs here (comma or newline separated)",
     ids_ytmusic: "Paste YouTube Music video IDs here (comma or newline separated)",
-    aiBtn: "✨ AI PROMPT", start: "START IMPORT", ready: "Ready.",
+    aiBtn: "✨ AI PROMPT", start: "START IMPORT", exportBtn: "💾 EXPORT .M3U", exportEmpty: "⚠ No tracks to export.", ready: "Ready.",
     wipe: "WIPE", wiped: "🧹 Session data cleared.",
     aiTitle: "✨ AI PLAYLIST GENERATOR", aiPlName: "Playlist title",
     aiHint: "Describe the desired playlist...", aiCount: "Track count",
@@ -49,7 +49,7 @@ const I18N = {
     ids_qobuz: "Enganxa aquí els IDs de pistes Qobuz (coma o salt de línia)",
     ids_spotify: "Enganxa aquí els IDs o URIs Spotify (coma o salt de línia)",
     ids_ytmusic: "Enganxa aquí els IDs de vídeos YouTube Music (coma o salt de línia)",
-    aiBtn: "✨ AI PROMPT", start: "INICIAR LA IMPORTACIÓ", ready: "Llest.",
+    aiBtn: "✨ AI PROMPT", start: "INICIAR LA IMPORTACIÓ", exportBtn: "💾 EXPORTAR .M3U", exportEmpty: "⚠ No hi ha pistes per exportar.", ready: "Llest.",
     wipe: "ESBORRAR", wiped: "🧹 Dades de sessió esborrades.",
     aiTitle: "✨ GENERADOR DE LLISTES IA", aiPlName: "Títol de la llista",
     aiHint: "Descriu la llista desitjada...", aiCount: "Nombre de pistes",
@@ -68,7 +68,7 @@ const I18N = {
     ids_qobuz: "Pega aquí tus IDs de pistas Qobuz (coma o salto de línea)",
     ids_spotify: "Pega aquí tus IDs o URIs Spotify (coma o salto de línea)",
     ids_ytmusic: "Pega aquí tus IDs de videos YouTube Music (coma o salto de línea)",
-    aiBtn: "✨ AI PROMPT", start: "INICIAR IMPORTACIÓN", ready: "Listo.",
+    aiBtn: "✨ AI PROMPT", start: "INICIAR IMPORTACIÓN", exportBtn: "💾 EXPORTAR .M3U", exportEmpty: "⚠ No hay pistas para exportar.", ready: "Listo.",
     wipe: "BORRAR", wiped: "🧹 Datos de sesión borrados.",
     aiTitle: "✨ GENERADOR DE LISTAS IA", aiPlName: "Título de la lista",
     aiHint: "Describe la lista deseada...", aiCount: "Número de pistas",
@@ -87,7 +87,7 @@ const I18N = {
     ids_qobuz: "Qobuz Track-IDs hier einfügen (Komma oder Zeilenumbruch)",
     ids_spotify: "Spotify Track-IDs oder URIs hier einfügen (Komma oder Zeilenumbruch)",
     ids_ytmusic: "YouTube Music Video-IDs hier einfügen (Komma oder Zeilenumbruch)",
-    aiBtn: "✨ KI-PROMPT", start: "IMPORT STARTEN", ready: "Bereit.",
+    aiBtn: "✨ KI-PROMPT", start: "IMPORT STARTEN", exportBtn: "💾 .M3U EXPORTIEREN", exportEmpty: "⚠ Keine Titel zum Exportieren.", ready: "Bereit.",
     wipe: "LÖSCHEN", wiped: "🧹 Sitzungsdaten gelöscht.",
     aiTitle: "✨ KI-PLAYLIST-GENERATOR", aiPlName: "Playlist-Titel",
     aiHint: "Beschreibe die gewünschte Playlist...", aiCount: "Titelanzahl",
@@ -116,6 +116,7 @@ function applyTexts() {
   $("trackIds").placeholder = t["ids_" + platform];
   $("btnAiOpen").textContent = t.aiBtn;
   $("btnStart").textContent = t.start;
+  if ($("btnExport")) $("btnExport").textContent = t.exportBtn;
   $("btnWipe").textContent = t.wipe;
   $("aiTitle").textContent = t.aiTitle;
   $("aiPlName").placeholder = t.aiPlName;
