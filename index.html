@@ -429,10 +429,10 @@ async function importSpotify(unique, t) {
   if ($("spToken").value.trim()) h.Authorization = "Bearer " + $("spToken").value.trim();
   let uid = $("spUser").value.trim();
   if (!uid) {
-    const me = await fetch(apiUrl("https://api.spotify.com/v1/me"), { headers: h }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+    const me = await fetch("https://api.spotify.com/v1/me"), { headers: h }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
     uid = me.id;
   }
-  const pl = await fetch(apiUrl(`https://api.spotify.com/v1/users/${encodeURIComponent(uid)}/playlists`), {
+  const pl = await fetch(`https://api.spotify.com/v1/users/${encodeURIComponent(uid)}/playlists`), {
     method: "POST", headers: h, body: JSON.stringify({ name: $("plName").value.trim() || "M3U Playlist", public: false })
   }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
   log("✔ " + t.plCreated + pl.id);
@@ -440,7 +440,7 @@ async function importSpotify(unique, t) {
   let added = 0;
   for (let i = 0; i < uris.length; i += 50) {
     const chunk = uris.slice(i, i + 50);
-    const r = await fetch(apiUrl(`https://api.spotify.com/v1/playlists/${pl.id}/tracks`), { method: "POST", headers: h, body: JSON.stringify({ uris: chunk }) });
+    const r = await fetch(`https://api.spotify.com/v1/playlists/${pl.id}/tracks`), { method: "POST", headers: h, body: JSON.stringify({ uris: chunk }) });
     if (r.ok) added += chunk.length; else log("⚠ HTTP " + r.status);
   }
   log("🎉 " + t.done + added + "/" + uris.length);
