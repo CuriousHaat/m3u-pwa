@@ -332,7 +332,34 @@ async function qReq(endpoint, body) {
   return res.json();
 }
 
+async function qSearchTrackId(query) {
+  const headers = {};
+  if ($("qAppId").value.trim()) headers["X-App-Id"] = $("qAppId").value.trim();
+  if ($("qToken").value.trim()) headers["X-User-Auth-Token"] = $("qToken").value.trim();
+  const url = "https://www.qobuz.com/api.json/0.2/track/search?query=" + encodeURIComponent(query) + "&limit=1";
+  const res = await fetch(apiUrl(url), { method: "GET", headers });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const data = await res.json();
+  return data?.tracks?.items?.[0]?.id ? String(data.tracks.items[0].id) : null;
+}
+
 async function importQobuz(unique, t) {
+  const resolved = [];
+  for (const item of unique) {
+    if (/^\d+$/.test(item)) {
+      resolved.push(item);
+    } else {
+      try {
+        const tid = await qSearchTrackId(item);
+        if (tid) { resolved.push(tid); log("🔎 " + item + " → " + tid); }
+        else log("⚠ Introuvable : " + item);
+      } catch (e) {
+        log("⚠ Recherche échouée (" + item + ") : " + e.message);
+      }
+    }
+  }
+  unique = [...new Set(resolved)];
+  if (!unique.length) { log("⚠ " + t.noTracks); return; }
   const name = encodeURIComponent($("plName").value.trim() || "M3U Playlist");
   const pl = await qReq("/playlist/create", `name=${name}&description=PWA&is_public=false&is_collaborative=false`);
   const pid = pl.id;
@@ -400,7 +427,11 @@ async function importYTMusic(unique, t) {
 
 async function startImport() {
   const t = I18N[$("lang").value] || I18N.FR;
-  const unique = [...new Set($("trackIds").value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean))];
+  const raw = $("trackIds").value;
+  const parts = platform === "qobuz"
+    ? raw.split(/\r?\n/).map(x => x.trim()).filter(Boolean)
+    : raw.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean);
+  const unique = [...new Set(parts)];
   $("log").dataset.dirty = "1";
   $("log").textContent = t.starting;
   if (!unique.length) { log("⚠ " + t.noTracks); return; }
