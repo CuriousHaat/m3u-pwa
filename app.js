@@ -399,3 +399,19 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll('[data-action="6"]').forEach(el => el.addEventListener("click", () => { closeAI() }));
   document.querySelectorAll('[data-action="7"]').forEach(el => el.addEventListener("click", () => { runAI() }));
 });
+
+
+// Export manuel .M3U avant envoi vers la plateforme
+function exportM3U() {
+  const rawLines = $("trackIds").value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  if (!rawLines.length) {
+    log("⚠ Aucune piste à exporter.");
+    return;
+  }
+  downloadM3U($("plName").value.trim() || "M3U Playlist", rawLines);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const btn = $("btnExport");
+  if (btn) btn.addEventListener("click", exportM3U);
+});
