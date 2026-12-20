@@ -415,4 +415,6 @@ function exportM3U() {
 document.addEventListener("DOMContentLoaded", () => {
   const btn = $("btnExport");
   if (btn) btn.addEventListener("click", exportM3U);
+  const langSel = $("lang");
+  if (langSel) langSel.addEventListener("change", (e) => setLang(e.target.value));
 });
