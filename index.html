@@ -417,7 +417,11 @@ async function importQobuz(unique, t) {
   if (added === 0) {
     await qReq("/playlist/delete", `playlist_id=${pid}`);
     log("🗑 " + t.deleted + pid + ")");
-  } else log("🎉 " + t.done + added + "/" + unique.length);
+  } else {
+    log("🎉 " + t.done + added + "/" + unique.length);
+    const rawLines = $("trackIds").value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    if (rawLines.length) downloadM3U($("plName").value.trim(), rawLines);
+  }
 }
 
 async function importSpotify(unique, t) {
@@ -459,6 +463,21 @@ async function importYTMusic(unique, t) {
     if (r.ok) added++; else log("⚠ " + t.ignored + vid);
   }
   log("🎉 " + t.done + added + "/" + unique.length);
+}
+
+function downloadM3U(name, lines) {
+  const safeName = (name || "M3U Playlist").replace(/[^a-zA-Z0-9\-_\sÀ-ÿ]/g, "").trim().replace(/\s+/g, "_") || "playlist";
+  const content = "#EXTM3U\n" + lines.join("\n") + "\n";
+  const blob = new Blob([content], { type: "audio/x-mpegurl;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = safeName + ".m3u";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  log("💾 Fichier téléchargé : " + a.download);
 }
 
 async function startImport() {
