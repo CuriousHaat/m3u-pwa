@@ -303,11 +303,17 @@ async function runAI() {
     });
     if (!res.ok) throw new Error("HTTP " + res.status);
     const data = await res.json();
-    const out = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "";
-    $("trackIds").value = out.trim();
+    const msg = data.choices && data.choices[0] && data.choices[0].message;
+    const out = (msg && (msg.content || "").trim()) || "";
+    if (!out) {
+      const reason = (data.choices && data.choices[0] && data.choices[0].finish_reason) || "inconnue";
+      throw new Error("Réponse vide de l'IA (finish_reason: " + reason + "). Essaie avec moins de pistes (ex: 30-50).");
+    }
+    $("trackIds").value = out;
     if ($("aiPlName").value) { $("plName").value = $("aiPlName").value; saveCfg(); }
     $("log").dataset.dirty = "1";
-    $("log").textContent = "✅ Playlist générée par Groq (" + count + " demandées).";
+    const n = out.split(/\r?\n/).filter(Boolean).length;
+    $("log").textContent = "✅ Playlist générée par Groq (" + n + " / " + count + " pistes).";
     $("aiModal").classList.remove("open");
   } catch (e) {
     $("log").dataset.dirty = "1";
