@@ -70,6 +70,10 @@
     <input id="albumMode" type="checkbox" onchange="saveCfg()">
   </div>
 
+  <div style="display:flex;gap:8px;margin-bottom:8px;">
+    <button class="action btn-sec" id="btnImportFile" type="button" style="flex:0 0 auto;padding:8px 12px;"></button>
+    <input type="file" id="m3uFileInput" accept=".m3u,.m3u8,audio/x-mpegurl,text/plain" style="display:none;">
+  </div>
   <textarea id="trackIds" rows="4" autocomplete="off"></textarea>
 
   <div class="row">
@@ -109,6 +113,6 @@
     </div>
   </div>
 
-<script src="app.js?v=2" defer></script>
+<script src="app.js?v=4" defer></script>
 </body>
 </html>

@@ -11,7 +11,7 @@ const I18N = {
     ids_qobuz: "Colle ici tes IDs de pistes Qobuz (séparés par virgule ou retour à la ligne)",
     ids_spotify: "Colle ici tes IDs ou liens Spotify (séparés par virgule ou retour à la ligne)",
     ids_ytmusic: "Colle ici tes IDs de vidéos YouTube Music (séparés par virgule ou retour à la ligne)",
-    aiBtn: "✨ AI PROMPT", start: "LANCER L'IMPORTATION", exportBtn: "💾 EXPORTER .M3U", exportEmpty: "⚠ Aucune piste à exporter.", ready: "Prêt.",
+    aiBtn: "✨ AI PROMPT", start: "LANCER L'IMPORTATION", exportBtn: "💾 EXPORTER .M3U", exportEmpty: "⚠ Aucune piste à exporter.", importFileBtn: "📂 IMPORTER .M3U", importFileOk: "✔ Fichier .m3u chargé :", importFileErr: "⚠ Impossible de lire le fichier.", ready: "Prêt.",
     wipe: "EFFACER", wiped: "🧹 Données de session effacées.",
     aiTitle: "✨ GÉNÉRATEUR DE PLAYLIST IA", aiPlName: "Titre de la playlist",
     aiHint: "Décrivez la playlist souhaitée...", aiCount: "Nombre de pistes",
@@ -117,6 +117,7 @@ function applyTexts() {
   $("btnAiOpen").textContent = t.aiBtn;
   $("btnStart").textContent = t.start;
   if ($("btnExport")) $("btnExport").textContent = t.exportBtn;
+  if ($("btnImportFile")) $("btnImportFile").textContent = t.importFileBtn;
   $("btnWipe").textContent = t.wipe;
   $("aiTitle").textContent = t.aiTitle;
   $("aiPlName").placeholder = t.aiPlName;
@@ -417,4 +418,65 @@ document.addEventListener("DOMContentLoaded", () => {
   if (btn) btn.addEventListener("click", exportM3U);
   const langSel = $("lang");
   if (langSel) langSel.addEventListener("change", (e) => setLang(e.target.value));
+});
+
+// Importation d'un fichier .m3u / .m3u8 compatible Qobuz, Spotify et YouTube Music
+function parseM3UContent(text) {
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const out = [];
+  let pendingTitle = null;
+
+  const isPlatformLinkOrId = (s) =>
+    /^(https?:\/\/)?(open\.spotify\.com|spotify:track:|play\.qobuz\.com|www\.qobuz\.com|(www\.|music\.)?youtube\.com|youtu\.be)/i.test(s) ||
+    /^\d{6,12}$/.test(s);
+
+  for (const line of lines) {
+    if (line.startsWith("#EXTINF:")) {
+      const idx = line.indexOf(",");
+      pendingTitle = idx !== -1 ? line.slice(idx + 1).trim() : null;
+      continue;
+    }
+    if (line.startsWith("#")) continue;
+
+    if (isPlatformLinkOrId(line)) {
+      out.push(line);
+    } else if (pendingTitle) {
+      out.push(pendingTitle);
+    } else {
+      // Fallback : nom du fichier sans chemin ni extension
+      const clean = line.split(/[\\/]/).pop().replace(/\.(mp3|flac|m4a|wav|ogg|opus|aac)$/i, "").trim();
+      if (clean) out.push(clean);
+    }
+    pendingTitle = null;
+  }
+
+  // Si le fichier ne contenait qu'un #EXTINF sans ligne de chemin derrière
+  if (pendingTitle) out.push(pendingTitle);
+  return out;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const btnImp = $("btnImportFile");
+  const fileInp = $("m3uFileInput");
+  if (btnImp && fileInp && !btnImp.dataset.m3uBound) {
+    btnImp.dataset.m3uBound = "1";
+    btnImp.addEventListener("click", () => fileInp.click());
+    fileInp.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const t = I18N[($("lang") && $("lang").value) || "FR"] || I18N.FR;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const tracks = parseM3UContent(String(reader.result || ""));
+        $("trackIds").value = tracks.join("\n");
+        if (!$("plName").value.trim()) {
+          $("plName").value = file.name.replace(/\.(m3u8?|txt)$/i, "");
+        }
+        log(`${t.importFileOk} ${file.name} (${tracks.length})`);
+        fileInp.value = "";
+      };
+      reader.onerror = () => log(t.importFileErr);
+      reader.readAsText(file, "UTF-8");
+    });
+  }
 });
