@@ -480,3 +480,41 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
+
+
+async function qLogin() {
+  const email = ($("qEmail")?.value || "").trim();
+  const password = $("qPass")?.value || "";
+  const appId = ($("qAppId")?.value || "798273057").trim();
+  if (!email || !password) {
+    alert("Saisis ton email et ton mot de passe Qobuz.");
+    return;
+  }
+  const btn = $("qLoginBtn");
+  if (btn) btn.disabled = true;
+  try {
+    const body = new URLSearchParams({ email, password, app_id: appId });
+    const res = await fetch(apiUrl("https://www.qobuz.com/api.json/0.2/user/login"), {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "X-App-Id": appId },
+      body
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    const token = data?.user_auth_token;
+    if (!token) throw new Error("Token absent dans la réponse Qobuz");
+    $("qToken").value = token;
+    if (typeof saveCfg === "function") saveCfg();
+    if ($("qPass")) $("qPass").value = "";
+    alert("Connexion Qobuz réussie : token mis à jour !");
+  } catch (err) {
+    alert("Échec connexion Qobuz : " + err.message);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const btn = $("qLoginBtn");
+  if (btn) btn.addEventListener("click", qLogin);
+});
