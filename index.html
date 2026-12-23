@@ -88,7 +88,10 @@
     <summary id="lblAdv"></summary>
     <input id="workerUrl" type="url" autocomplete="off" value="https://multim3uimporter.ce-b57.workers.dev" oninput="saveCfg()">
     <div id="cfg-qobuz">
-      <input id="qToken" type="password" autocomplete="new-password" oninput="saveCfg()">
+      <input id="qEmail" type="email" placeholder="Email Qobuz" autocomplete="username">
+      <input id="qPass" type="password" placeholder="Mot de passe Qobuz" autocomplete="current-password">
+      <button type="button" id="qLoginBtn" style="margin:6px 0;width:100%;">Se connecter à Qobuz</button>
+      <input id="qToken" type="password" placeholder="User Auth Token" autocomplete="new-password" oninput="saveCfg()">
       <input id="qAppId" type="text" value="798273057" autocomplete="off" oninput="saveCfg()">
     </div>
     <div id="cfg-spotify" class="hidden">
